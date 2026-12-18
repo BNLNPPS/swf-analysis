@@ -21,23 +21,23 @@ Within that direction the model can devise and carry out tests that neither
 the original workflow nor the initial request specified.
 
 [AI-assisted Detector Design for the Electron-Ion Collider (AID2E)](https://aid2e.github.io/aid2e/)
-is the proposed first application and a natural development partner.
-The [analysis design](design.md) describes the computing services and how
-to introduce them alongside production. This plan describes the scientific
-questions those services should support and how to assess their usefulness.
+is the proposed first application. The collaboration has developed the
+detector optimization framework, evaluators and distributed workflows
+needed for a direct test of this approach.
 
 - [The role of the model](#the-role-of-the-model-in-an-optimization)
 - [Computing cost and statistical precision](#a-detector-study-of-computing-cost-and-statistical-precision)
 - [Design-dependent systematic uncertainties](#design-dependent-systematic-uncertainties)
 - [A collaborative dRICH investigation](#a-collaborative-drich-investigation)
 - [Applications across PanDA](#applications-across-panda)
-- [Scientific tools and continuity](#how-epicprod-would-support-an-investigation)
-- [Development and demonstration](#development-and-demonstration)
+- [Scientific tools](#scientific-tools)
+- [Reusing previous investigations](#reusing-previous-investigations)
 
 ## The role of the model in an optimization
 
-The [AID2E presentation at AI4EIC 2026](https://indico.bnl.gov/event/33532/contributions/133542/attachments/74789/127742/AI4EIC-2026-Duke-University-AID2E.pdf)
-illustrates two complementary capabilities. In the optimization loop on
+In the [AI4EIC 2026 presentation](https://indico.bnl.gov/event/33532/contributions/133542/attachments/74789/127742/AI4EIC-2026-Duke-University-AID2E.pdf)
+on behalf of the AID2E collaboration, Amit Bashyal describes two
+complementary capabilities. In the optimization loop on
 slide 8, the configuration specifies the design parameters, constraints,
 objectives, algorithm and trial budget. The optimizer proposes a design
 point. A workflow evaluates it and returns the objectives that guide the
@@ -84,8 +84,14 @@ interpreting the progress of the search.
 | 1,000 | 0.59 | About 0.80 at trial 50 |
 | 5,000 | 0.65 | The curve ends at trial 40 |
 
-The trial count measures neither computing cost nor the precision of the
-objective estimates. At 40 trials the 100-event and 5,000-event searches
+Wen Guan, Amit Bashyal and Tadashi Maeno show the same dRICH results
+alongside a comparison of local and distributed optimization on a synthetic
+benchmark in [slide 11 of their PanDA and iDDS presentation](https://indico.bnl.gov/event/33532/contributions/133385/attachments/74845/127823/ML_workflows_PanDA_iDDS.pptx.pdf#page=11).
+The benchmark searches reach similar hypervolumes by trial 50. Measuring
+the benefit of concurrency also requires elapsed times and resource use.
+
+Trial counts alone do not measure computing cost or statistical precision.
+At 40 trials the 100-event and 5,000-event searches
 have requested 4,000 and 200,000 events respectively. The apparent advantage
 of a search with small samples could reflect chance variation in the search,
 fluctuations in individual evaluations or preferential selection of designs
@@ -210,44 +216,15 @@ results as they become available, track computing expenditure and initiate
 further work. Each application supplies its own statistical methods and
 criteria for judging the evidence.
 
-## How epicprod would support an investigation
+## Scientific tools
 
-The [Streaming Workflow (SWF) architecture](https://github.com/BNLNPPS/swf-epicprod/blob/main/docs/ARCHITECTURE_MAP.md)
-provides a common platform for production and analysis. Epicprod already
-connects the Physics Configuration System (PCS), the task catalog, data
-management, operations, monitoring and resource accounting. A study can
-use the production configuration and provenance of an input dataset
-without being tied to the campaign that produced it.
-
-AID2E supplies detector descriptions, workflow construction, evaluators,
-optimization packages and scheduler integration. Its
-[trial execution interface](https://eic-code-browser.sdcc.bnl.gov/lxr/source/AID2E-framework/docs/user-guide/notes/cli.md#0045)
-provides a useful point of integration. The same `run_trial_workflow`
-function used in the optimization can evaluate a specified design point.
-This makes it possible to request an independent check of one point or
-extend a sample without repeating a complete search.
-
-The proposed analysis operations agent (AOPS) would assemble the requested
-workflows, submit authorized operations and follow them across restarts.
-Where AID2E and iDDS already manage dependencies within a trial, AOPS can
-track the trial through their identifiers. PanDA distributes the computing
-to participating sites. Rucio manages the data. The physicist and model
-can follow the same tasks and inspect the same results through epicprod.
-
-```mermaid
-flowchart TB
-    P[Physicist] <--> M[Frontier model]
-    P <--> S[Study record and evidence]
-    M <--> S
-    P <--> T[Scientific and numerical tools]
-    M <--> T
-    T <--> E[epicprod and AOPS]
-    S <--> E
-    E <--> D[PanDA, iDDS and Rucio]
-    D <--> C[Distributed computing and storage]
-```
-
-### Scientific tools
+Guan, Bashyal and Maeno describe [PanDA tools for agents](https://indico.bnl.gov/event/33532/contributions/133385/attachments/74845/127823/ML_workflows_PanDA_iDDS.pptx.pdf#page=8)
+that inspect task and job records, examine pilot logs and relate failures
+to source code. The authors characterize this PanDA interface as a proof
+of concept. Bashyal's AID2E presentation describes a complementary agent
+with access to the optimization itself. The proposed extension would
+allow an investigator and model to use the same evidence to decide which
+scientific computation to undertake next.
 
 The Model Context Protocol (MCP) provides a way to expose scientific
 capabilities to a model working with a physicist in a command-line
@@ -273,64 +250,24 @@ configuration and dependencies for distributed execution on computing
 elements and reuse in another study. The same authorization and accounting
 apply to work initiated through a notebook, the web interface or MCP.
 
-### Continuity across investigators and model sessions
+## Reusing previous investigations
 
-[A study is a unit of transferable scientific work.](design.md#sharing-a-study)
-It may generate thousands of tasks over months, span many model sessions
-and be revisited by another physicist using a different model. Both people
-and models can initiate and contribute to study artifacts. The existing
-[corun-ai](https://github.com/BNLNPPS/corun-ai) integration provides
-versioned narratives, discussions, assessments and supporting evidence.
+The choice of the next computation may depend on results obtained years
+earlier by another group. For example, a previous optimization might
+suggest a promising set of geometries. The discussion accompanying those
+results might reveal that only some were evaluated after alignment
+corrections. A useful next step could be to fill that gap before starting
+a new search.
 
-The record should enable a new participant to establish the following.
-
-- Which conclusions are supported, and by which data, configurations and analyses?
-- Which hypotheses remain open, and why were particular alternatives set aside?
-- Which results are provisional or limited by the available statistics?
-- Which computations are outstanding, what have they cost and what resources remain?
-- Which decisions require the physicist's judgment?
-
-For the mirror study, a plot of matched tracks alone would lose the reason
-for the separate efficiency measurement. Preserving the proposed selection,
-the physicist's objection and the revised comparison explains why both
-plots are needed. Each plot should lead back to the code, event samples
-and corrections used to produce it.
-
-Context management tools such as OpenViking, discussed on slide 22 of the
-AID2E presentation, can help a model locate relevant material. The underlying
-record must remain usable independently of a particular retrieval system
-or model. A colleague can continue a shared study, reuse selected artifacts
-or derive a new study from a recorded revision. The
-[Git preservation plan](design.md#git-preservation-under-the-users-control)
-provides for download and an optional independent copy in a user-controlled
-GitHub repository, including the material needed to interpret the results.
-
-## Development and demonstration
-
-The immediate ePIC requirement is convenient access to PanDA analysis
-processing and data management. The [implementation plan](design.md#proposed-implementation-sequence)
-makes that capability available independently of the adoption of studies.
-It also provides the starting point for the adaptive workflow program.
-
-**First phase — distributed analysis and AID2E.** Run a conventional user
-analysis from dataset selection through output retrieval. In parallel with
-the development of studies, assemble a small AID2E optimization using its
-existing tools. Follow a point through simulation, reconstruction and
-analysis, return the objectives to the optimizer and observe the next
-proposal. Repeat a point with different seeds and distinguish an independent
-evaluation from a retry. Use both applications to determine what the
-portable study record must contain. Demonstrate that a colleague can
-reproduce a result and reuse the workflow.
-
-**Subsequent work — model-directed investigation.** Expose the scientific
-operations through MCP and exercise the computing-cost comparison and
-collaborative misalignment study. The first tests whether an adaptive
-allocation improves independently validated performance at a given cost.
-The second tests whether the physicist and model together identify and
-resolve an ambiguity that matters to the detector decision.
+Guan's work on [warm starts and knowledge reuse](warm-starts.md) provides
+a way to select promising configurations from previous runs. The
+[study record](design.md#continuity-across-investigators-and-model-sessions)
+provides the evidence needed to decide whether a previous result applies
+to the present question. Together they allow a physicist or a model to
+recover the reasoning behind a calculation as well as its outcome.
 
 For PanDA, the longer-term opportunity is to support an investigation
 whose distributed workload emerges as the scientific problem is explored.
-A physicist could specify the requirements, review the evidence as it
-accumulates, redirect the computation and share a reproducible account of
-how the final choice was made.
+The [implementation plan](implementation.md) separates the integration of
+existing analysis and optimization tools from the subsequent tests of
+model-directed investigation described here.

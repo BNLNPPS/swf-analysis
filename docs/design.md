@@ -1,280 +1,180 @@
-# Analysis and adaptive workflows in epicprod
+# Analysis and study design
 
-**A study is a unit of transferable scientific work.** A colleague should be
-able to follow how a result was obtained, use part of the analysis in another
-study, or take the study elsewhere and continue it.
+**A study is a unit of transferable scientific work.** A colleague should
+be able to follow how a result was obtained, reuse part of the analysis or
+continue the investigation elsewhere. The physicist decides whether to
+use a study and how to conduct the investigation.
 
-This is the initial design. The [existing analysis service](https://epic-wfms-docs.readthedocs.io/en/latest/analysis/)
-already provides access to production data and monitoring of PanDA analysis
-tasks. The first development priority is to make it easy to submit and manage
-a physicist's own processing and data through epicprod. A study is optional.
-The physicist decides how to conduct the investigation.
-
-The companion [adaptive workflows plan](adaptive-workflows.md) describes
-the scientific motivation, detector studies and proposed collaboration
-between a physicist and a frontier model.
+The [ePIC analysis service](https://epic-wfms-docs.readthedocs.io/en/latest/analysis/)
+already provides access to production data and monitoring of analysis tasks.
+This document describes the proposed architecture for swf-analysis.
+The [implementation plan](implementation.md) covers delivery and verification.
+The [preservation design](preservation.md) describes independent copies.
 
 ## Two uses of the same computing services
 
-**Conventional analysis.** A physicist finds a dataset from a simulation
-campaign, selects a subset, supplies analysis code and parameters, and runs
-a small test. After inspecting the output, they submit the full task, follow
-its jobs, locate the resulting files and arrange their placement. They can
-associate either run with a study at any time. An analysis that ends with
-the retrieval of a histogram is a complete use of the service.
+A physicist selects a subset of a dataset, supplies analysis code and
+parameters and runs a small test. After inspecting the output, the
+physicist submits the full task, follows its jobs and arranges placement
+of the results. Either run can be added to a study later. Neither requires
+one at submission.
 
-**Adaptive analysis.** Results of earlier computations determine what to
-compute next. In an [AID2E detector design optimization](https://indico.bnl.gov/event/33532/contributions/133542/attachments/74789/127742/AI4EIC-2026-Duke-University-AID2E.pdf),
-one design point can require many simulation and reconstruction jobs.
-Analysis of the combined sample yields objectives and uncertainties that
-inform the choice of subsequent points. An investigator may also request
-more statistics at an existing point or introduce a design-dependent
-systematic variation.
+An [adaptive workflow](adaptive-workflows.md) makes repeated use of those
+services as results arrive. One detector configuration may require many
+simulation and reconstruction jobs. The resulting measurement can inform
+the next design point, justify extending the sample at the same point or
+motivate an investigation of a different uncertainty.
 
-Start with AID2E's existing configuration, optimizer and PanDA/iDDS support.
-For a small exercise, follow a proposed point through distributed evaluation,
-return its measured objectives to the optimizer and observe the next choice.
-Repeat a point with different random seeds. The record must distinguish an
-independent statistical sample from a retry of a failed computation.
-
-The same pattern can support hyperparameter optimization, active learning
-and adaptive sampling for confidence limits. A fixed ensemble of systematic
-variations or Monte Carlo toys can use ordinary batch processing. It becomes
-adaptive when, for example, the observed uncertainty near an exclusion
-contour determines where to generate more toys.
+In both cases the description of the calculation is distinct from any one
+execution. A physicist can change the inputs, rerun the same calculation
+with fresh random seeds or recover a failed execution. Retaining that
+distinction prevents a retry from being counted as independent evidence.
 
 ## Where the work runs
 
+The [Streaming Workflow architecture](https://github.com/BNLNPPS/swf-epicprod/blob/main/docs/ARCHITECTURE_MAP.md)
+provides a common platform for analysis and production. The proposed
+division of work keeps scientific payloads on computing elements and
+coordination on the service hosts.
+
 | Component | Responsibility |
 | --- | --- |
-| swf-analysis | Analysis-specific processing descriptions, workflow integration, study representation and preservation tools |
-| swf-monitor | Analysis pages, REST and MCP interfaces, persistent records in the existing Django application |
-| Analysis operations agent (AOPS) | Assemble workflows, initiate authorized operations, follow their progress and resume interrupted coordination |
-| PanDA, iDDS and Rucio | Existing task execution, workflow services and data management |
-| Computing elements (CEs) | Run the user's analysis, simulation, reconstruction and other scientific payloads |
-| epic-devcloud | User access and identity, collaborative artifacts and the Git service described below |
+| swf-analysis | Processing descriptions, workflow integration, study representation and preservation tools |
+| swf-monitor | Analysis pages, programmatic interfaces and persistent records in the existing Django application |
+| Analysis operations agent (AOPS) | Assemble workflows, initiate authorized operations and follow their progress across interruptions |
+| AID2E | Detector descriptions, evaluation workflows, numerical optimization and scheduler integration |
+| Intelligent Data Delivery Service (iDDS) | Workflow execution and dependencies, including Python functions submitted as tasks |
+| Production and Distributed Analysis system (PanDA) | Task and job management, resource selection, execution and retries |
+| Rucio | Data identifiers, replicas and placement |
+| epic-devcloud | User access and identity, collaborative artifacts and the proposed Git service |
 
-AOPS runs independently of the production operations agent and the web
-processes. It can restart without interrupting production operations.
-Use the shared SWF agent infrastructure and the existing PanDA and Rucio
-interfaces. Keep the initiating identity and authorization with each
-operation. User payloads run on CE resources. The monitor host coordinates
-the work.
+AOPS is a separate, independently restartable service using the shared SWF
+agent infrastructure. It reuses existing PanDA and Rucio interfaces. It
+records the initiating identity, authorization and remote identifiers for
+each operation. After an interruption it reconciles pending requests with
+the remote service before attempting another submission.
 
-AOPS can have a substantial role in assembling a complex workflow and
-carrying it across interruptions. Establish the division of work with
-AID2E in the first exercise. For example, if iDDS already advances a trial,
-AOPS follows that trial by its existing identifier. Before retrying an
-interrupted submission, reconcile it with the remote service so that a
-lost response cannot result in a second submission.
+Wen Guan, Amit Bashyal and Tadashi Maeno describe two routes to distributed
+execution in [slides 6–10 of their PanDA and iDDS presentation](https://indico.bnl.gov/event/33532/contributions/133385/attachments/74845/127823/ML_workflows_PanDA_iDDS.pptx.pdf#page=6).
+
+- For an analysis expressed as Python functions, iDDS can package the
+  source and execute importable functions with `@work` and `@workflow`.
+  An analysis developed in a notebook can move the tested calculation
+  into a module and retain the notebook for inspection of results.
+- For detector optimization the AID2E framework supplies the workflow.
+  Its [trial interface](https://github.com/aid2e/AID2E-framework/blob/89abd0b224facd345d6acf58c088be45504ac056/docs/user-guide/notes/cli.md#L45-L47)
+  supports evaluating one specified design through the same function
+  used in a search. Where AID2E and iDDS already advance a trial, AOPS
+  follows its identifiers. It can arrange further evaluations requested
+  by the investigator.
+
+### Collaboration and execution
+
+The diagram shows the proposed interaction during a model-assisted
+study. A physicist can use the analysis tools directly at any stage.
+
+```mermaid
+flowchart TB
+    P[Physicist] <--> M[Frontier model]
+    P <--> S[Study record and evidence]
+    M <--> S
+    P <--> T[Scientific and numerical tools]
+    M <--> T
+    T <--> E[epicprod and AOPS]
+    S <--> E
+    E <--> D[PanDA, iDDS and Rucio]
+    D <--> C[Distributed computing and storage]
+```
 
 ## Sharing a study
 
 The initiator is the lead collaborator. The study resides in that
 collaborator's repository. Studies are open for reading under the usual
 epicprod access rules. Editing a study and authorizing computation are
-separate actions.
-A collaborator can contribute to one study without acquiring write access
-to the owner's other studies.
+separate actions. A collaborator can contribute to one study without
+acquiring write access to other studies in the repository.
 
-A study has no parent campaign. It can use data from several campaigns and
-change those selections over time. The record for each run preserves the
-actual inputs it used. A task, dataset or artifact may be relevant to
-several studies.
+A study can draw on several campaigns and change its input selections over
+time. Each run retains the actual inputs it used, including their production
+configuration in the Physics Configuration System (PCS) where applicable.
+A task, dataset or artifact may be relevant to several studies. There is
+no parent campaign.
 
-A colleague can use a stable study URL to join the work, download a specific
-revision, reuse a configuration or workflow, or start a new study in their
-own repository. A derived study records its source study and revision.
-Subsequent changes to either study leave the other's history intact.
+A stable study URL allows a colleague to join the work, download a specific
+revision or start a separate study from it. A derived study records its
+source and revision. A [warm start](warm-starts.md) can use selected
+evaluations from several studies without copying the studies themselves.
 
-Extend the existing epicprod narrative and corun-ai facilities. People and
-AI assistants can both initiate and contribute to documents, annotations
-and discussions. Preserve the contributions, their attribution and the
-evidence behind important decisions. Keep study material out of unrelated
-documentation listings. Visibility in a listing has no bearing on access.
+### Following the evidence in both directions
+
+Recording a planned computation before submission makes it possible to
+answer which samples a comparison requires, which are available and which
+are still missing. A requirement may be satisfied by discovering existing
+data. It need never generate a task.
+
+For example, an investigator may need an independent sample for each of
+two mirror geometries. One sample exists, the second is being produced,
+and neither has yet been used for the final comparison. A progress view
+based only on submitted jobs cannot describe the state of that comparison.
+
+| Starting point | Question the links should answer |
+| --- | --- |
+| Scientific question | Which measurements were proposed, obtained, set aside or still needed? |
+| Result or plot | Which selection, program, input files and calibration produced it? |
+| Dataset or trial | Why was it requested, which results used it and where was it reused? |
+| Revised calibration | Which comparisons and subsequent decisions need review? |
+
+Capture the relationships when the work takes place. Look up current job
+status and replica locations through their services. Preserve the revisions
+and evidence used for a decision even when the live records change.
+
+### Continuity across investigators and model sessions
+
+Extend the existing epicprod narratives and [corun-ai](https://github.com/BNLNPPS/corun-ai)
+facilities. Physicists and models can both initiate and contribute to
+versioned documents, assessments and discussions. Retain attribution and
+links to the evidence. Study material can be omitted from unrelated
+documentation listings without restricting access.
+
+An investigator returning months later, possibly with a different model,
+should be able to determine which conclusions are supported, which
+hypotheses remain open, why alternatives were set aside, where statistics
+are inadequate, what work and resources remain and which decisions require
+scientific judgment. For the [mirror study](adaptive-workflows.md#a-collaborative-drich-investigation),
+the reason for measuring efficiency separately matters as much as the
+final plots.
+
+Amit Bashyal describes context management with OpenViking in
+[slide 22 of the AID2E presentation](https://indico.bnl.gov/event/33532/contributions/133542/attachments/74789/127742/AI4EIC-2026-Duke-University-AID2E.pdf#page=22).
+Retrieval and summaries can help a model find the relevant material.
+The scientific record must remain intelligible independently of the
+model, retrieval service and optimizer.
 
 ### Minimum portable record
 
-Begin with ordinary files and a small versioned manifest. The following
-illustrates one possible layout, with two studies in one user's repository.
+Use ordinary files with a small versioned manifest. A possible layout for
+one study in the lead collaborator's repository is shown below.
 
 ```text
-studies/
-  tracking-efficiency/
-    README.md
-    study.yaml
-    analysis/
-    runs/
-    results/
-    notes/
-  drich-alignment/
-    ...
+studies/drich-alignment/
+  README.md
+  study.yaml
+  analysis/
+  runs/
+  results/
+  notes/
 ```
 
-- The README explains the question, how to run the analysis, the conclusions
-  reached so far and what remains uncertain.
-- The manifest identifies the study, contributors and any source revision,
-  and locates the run records and artifacts. Use relative paths and allow
-  additional fields for workflow-specific information.
-- Each run records code and configuration revisions, software environment,
-  parameters, seeds where applicable, input selection, task identifiers and
-  outputs. AID2E trials add the relation between a point, its evaluations
-  and the resulting objectives.
-- Include small files, plots and the actual text of relevant versioned
-  corun-ai artifacts. For external data record dataset identifiers, file
-  lists, checksums, retrieval instructions and known retention limits.
-  A dataset identifier alone cannot guarantee future availability.
-
-Keep the first schema small. Start by identifying the records missing for
-an analysis submission and its execution, a study and its associations.
-Reuse existing tasks, catalog entries and versioned artifacts by reference.
-The first conventional task and AID2E trial should determine which fields
-need database queries and which belong in the manifest. No separate Django
-application is planned.
-
-## Git preservation under the user's control
-
-Working from a laptop, a notebook or a remote login should give the same
-view of the study. Epicprod maintains one ordinary Git repository per user
-on epic-devcloud, created on first use. No workstation checkout or separate
-Git hosting platform is required. The repository contains the studies that
-user leads. The study URL and a single-study download are available
-independently of GitHub.
-
-The shared database and artifact services hold the working records. A
-saved scientific revision generates a Git commit with the contributor and
-source revisions recorded. Examples include a new analysis configuration,
-a completed evaluation and a revised interpretation of the results.
-Transient job status updates need no commits. Serialize updates per repository
-and make an interrupted export safe to repeat. Display any revision still
-awaiting export.
-
-Construct the export from the portable record, excluding credentials,
-service logs and unrelated material before the first commit. The proposed
-implementation on epic-devcloud has three requirements.
-
-- A worker on epic-devcloud retrieves pending revisions over the existing
-  connection to the monitor and commits them locally. This keeps write
-  access to the bare repositories local to epic-devcloud.
-- Keep repositories outside the web deployment tree. Existing backups
-  do not cover this new state. Before relying on it, arrange a dedicated
-  backup and verify restoration of the original commit history.
-- Serve [Git over HTTPS](https://git-scm.com/docs/git-http-backend) through
-  an authenticated, read-only endpoint. Keep long transfers out of the
-  production web worker pool. Check authorization before serving any
-  repository data, including references.
-
-### An independent copy on GitHub
-
-The user can keep a copy that remains useful if epicprod becomes unavailable.
-The proposed GitHub Actions workflow runs in a repository the user controls.
-The user chooses the destination and its visibility. Make
-clear at setup that a repository copy includes **all studies led by that
-user and their exported history**. Use a study download for a single study.
-
-| Mode | When GitHub fetches changes | Additional GitHub access granted to epicprod |
-| --- | --- | --- |
-| Periodic | On a schedule, initially hourly, or on demand with **Run workflow** | None |
-| Immediate | After an export, with the schedule retained as a fallback | Optional GitHub App with Actions write permission on the selected repository |
-
-Both modes run the same workflow in the user's GitHub repository. Keep the
-workflow on its default branch. The workflow fetches the epic-devcloud Git
-history and advances a dedicated preservation branch using GitHub's own
-[repository-scoped token](https://docs.github.com/en/actions/concepts/security/github_token).
-The token with Contents write permission stays on GitHub. For the fetch,
-issue a revocable credential that can read only the owner's export. The
-user stores it as a GitHub Actions secret. An ordinary epicprod API token
-would grant much broader access. Send each credential only to its intended
-host. Ordinary epicprod sign-in remains unchanged.
-
-Use a fixed source and destination configured by the user. Treat fetched
-files as data and never run study code during synchronization. Preserve
-commit identities by fast-forwarding only. If the histories diverge, stop
-and report the conflict. Changes in the GitHub copy do not flow back into
-epicprod. A dedicated destination repository simplifies these guarantees.
-
-**Immediate preservation is opt-in.** After a commit, epicprod requests a
-[workflow run](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
-The owner can revoke the [GitHub App installation](https://docs.github.com/en/apps/using-github-apps/installing-a-github-app-from-a-third-party)
-and retain periodic preservation. The app needs no Contents write permission.
-Explain at setup that [Actions write](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps)
-applies to workflows across that repository and permits other operations,
-including disabling workflows. This is broader than sending a single notification.
-
-GitHub can delay or skip [scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
-and disables schedules after 60 days of inactivity in public repositories.
-A subsequent run catches up from the last copied commit. Distinguish the
-latest source commit, a requested run and a verified copy. Show the last
-confirmed destination commit and time where available. If epicprod cannot
-verify a private destination, direct the owner to the workflow result on
-GitHub and show the status as unverified.
-
-**Recovery test.** From a fresh clone of the preservation branch, reproduce
-a selected result with a small validation sample, without accessing epicprod
-or corun-ai. Identify the external data and software needed for a full rerun.
-
-## Development alongside production
-
-The reason for a second monitor instance is the frequency of restarts
-during development. Make the development service clearly identifiable and
-available to the same users as production. Physicists will do real work
-there. Both instances use the same database, identities, task identifiers,
-catalog and artifact records.
-
-- Route `/dev/` through a separate swf-remote process group to a distinct
-  monitor path on the existing HTTPS connection. Verify sign-in, callback
-  routing, cookie scope and identity forwarding for both paths. A second
-  mount alone does not provide single sign-on.
-- Give development its own web and MCP processes, deployment directories,
-  static assets, temporary files and restart targets. Isolate background
-  consumers so that a second instance cannot process an operation twice.
-- Build the development deployment from a recorded set of commits in
-  separate worktrees. The deploy command should have only one possible
-  target. Reject an unexpected checkout, branch, dependency path or service
-  before making changes. Record and display the revisions actually running.
-- Introduce compatible schema changes that the running production version
-  can tolerate. Keep experimental changes out of production deployment
-  sources until ready. Move stable capabilities into production individually.
-  A task begun in development should be usable from production as soon as
-  the corresponding capability arrives there, without copying any records.
-
-Exercise the new deployment procedure in development before considering
-changes to the production procedure. Keep swf-analysis in the coordinated
-SWF release cycle. A development deployment and an SWF release are separate
-events.
-
-## Proposed implementation sequence
-
-The repository and this design are steps 1 and 2. The following are proposed
-next steps.
-
-3. **Isolate development.** Add swf-analysis to the coordinated release
-   procedure. Specify routing, worktrees, deployment checks and service
-   ownership. Demonstrate a development restart and
-   rollback while production continues serving requests. Verify that a
-   mismatched checkout fails before any service is touched.
-4. **Run a conventional user analysis.** Establish the smallest submission
-   record and independently restartable AOPS service. Select data, submit
-   under the user's identity, monitor the task and retrieve its output.
-   Move each usable piece to production as soon as it is stable.
-5. **Exercise AID2E and studies together.** Start with a small distributed
-   AID2E evaluation. Use it and the conventional run to define the first
-   manifest. Have a second physicist reuse an artifact and derive a study.
-6. **Demonstrate independent preservation.** Implement the epic-devcloud
-   Git export, URL and download, then the scheduled GitHub pull and recovery
-   test. Add immediate notification with explicit consent and verify that
-   revocation leaves scheduled pulls working.
-
-Design the portable record and preservation boundary into steps 4 and 5.
-The first analysis submission need not wait for GitHub integration.
-
-## Beyond the first phase
-
-Give a frontier model the tools to direct an adaptive computation under
-the investigator's direction. Through MCP, the scientist and model can
-inspect the same evidence, propose the next computation, run an authorized
-step and record the reasoning behind a change of course. For example, the
-model may identify sensitivity to misalignment, the physicist specify the
-credible range, and the model arrange additional trials before revising the
-comparison. The study should let either participant pick up the work where
-the other left it.
+- The README explains the question, how to exercise the analysis and what
+  remains uncertain.
+- The manifest identifies the study, contributors and source revisions.
+  It locates the run records and artifacts by relative path and permits
+  additional workflow-specific fields.
+- Run records identify the code, configuration, software environment,
+  parameters, seeds, actual input selection, tasks and outputs. An AID2E
+  run relates each point to its evaluations, uncertainties and objectives.
+  The [reuse record](warm-starts.md#the-transfer-record) describes any
+  contribution from previous work.
+- Include small files, plots and the text of relevant versioned artifacts.
+  For external data retain identifiers, file lists, checksums, retrieval
+  instructions and known retention limits.

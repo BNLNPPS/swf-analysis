@@ -1,36 +1,50 @@
 # swf-analysis
 
-Distributed user analysis and adaptive workflows in [epicprod](https://epic-devcloud.org/prod/analysis/),
-part of the [ePIC workflow management system](https://epic-wfms-docs.readthedocs.io/en/latest/analysis/).
+swf-analysis is the analysis component under development for
+[epicprod](https://epic-devcloud.org/prod/analysis/), the production and
+monitoring service of the [ePIC experiment](https://www.epic-eic.org/).
+The immediate goal is to let a physicist select data, run an analysis on
+PanDA and use the results. A physicist can also collect related work in a
+study that colleagues can inspect, extend and reproduce.
 
-The first priority is to make it straightforward for a physicist to run a
-PanDA task on ePIC data and use its results. A physicist can also organize
-related work into a study, share it with colleagues and preserve it independently.
+In an adaptive workflow, the results determine what to compute next.
+Detector design provides a concrete example. Given two designs with
+comparable nominal performance, would the next simulation be better spent
+testing another geometry or measuring how well each design tolerates
+misalignment? A longer-term goal is to let a physicist and a frontier
+model pursue such questions together.
 
-## [Adaptive workflows](docs/adaptive-workflows.md)
+## Documentation
 
-How should the results of a computation guide the choice of what to
-compute next? The [scientific plan](docs/adaptive-workflows.md) uses
-detector design to explore how a physicist and a frontier model could
-direct a distributed investigation together.
+| Question | Document |
+| --- | --- |
+| What scientific investigations would this enable? | [Adaptive workflows](docs/adaptive-workflows.md) develops the case through two detector studies and describes how to assess the model's contribution. |
+| How does analysis fit into epicprod? | [Analysis and study design](docs/design.md) describes the services, the division of responsibilities and the information that makes a study transferable. |
+| How can previous computations inform a new search? | [Warm starts and knowledge reuse](docs/warm-starts.md) examines AgenticWF and AID2E, including when earlier measurements can be used again. |
+| How can a physicist retain an independent copy? | [Study preservation](docs/preservation.md) describes the proposed Git service, downloads and optional GitHub synchronization. |
+| What is being built and how will it be demonstrated? | [Implementation plan](docs/implementation.md) tracks the work, dependencies and acceptance tests. |
 
-- [Computing cost and statistical precision in a detector optimization](docs/adaptive-workflows.md#a-detector-study-of-computing-cost-and-statistical-precision)
-- [A collaborative study of mirror misalignment](docs/adaptive-workflows.md#a-collaborative-drich-investigation)
-- [Applications across PanDA](docs/adaptive-workflows.md#applications-across-panda)
-- [Development and demonstration](docs/adaptive-workflows.md#development-and-demonstration)
+## Foundations
 
-## [Initial design](docs/design.md)
+The [AID2E collaboration](https://aid2e.github.io/aid2e/) has developed a
+framework for distributed detector optimization. Two presentations at the
+2026 Artificial Intelligence for the Electron-Ion Collider workshop
+describe complementary parts of the work on which this proposal builds.
 
-- [Conventional analysis and adaptive workflows with AID2E](docs/design.md#two-uses-of-the-same-computing-services)
-- [Collaborating on a study and reusing its artifacts](docs/design.md#sharing-a-study)
-- [Git preservation and optional synchronization to a user's GitHub repository](docs/design.md#git-preservation-under-the-users-control)
-- [Development alongside production](docs/design.md#development-alongside-production)
-- [Proposed implementation sequence](docs/design.md#proposed-implementation-sequence)
+- Amit Bashyal, on behalf of the AID2E collaboration,
+  [AI-assisted detector design and optimization for large-scale experiments](https://indico.bnl.gov/event/33532/contributions/133542/attachments/74789/127742/AI4EIC-2026-Duke-University-AID2E.pdf).
+- Wen Guan, Amit Bashyal and Tadashi Maeno,
+  [Scaling ML Workflows with PanDA and iDDS](https://indico.bnl.gov/event/33532/contributions/133385/attachments/74845/127823/ML_workflows_PanDA_iDDS.pptx.pdf),
+  presented by Wen Guan.
+
+The [ePIC workflow management documentation](https://epic-wfms-docs.readthedocs.io/en/latest/analysis/)
+describes services available today. The documents here distinguish those
+services and the collaborators' work from proposed swf-analysis capabilities.
 
 ## Development
 
-This repository is starting with the design. It follows the coordinated SWF
-release branches (`infra/baseline-vNN`) alongside
+swf-analysis follows the coordinated Streaming Workflow (SWF) release
+branches (`infra/baseline-vNN`) alongside
 [swf-testbed](https://github.com/BNLNPPS/swf-testbed),
 [swf-monitor](https://github.com/BNLNPPS/swf-monitor) and
 [swf-common-lib](https://github.com/BNLNPPS/swf-common-lib).
