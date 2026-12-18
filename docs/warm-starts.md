@@ -105,7 +105,8 @@ The [AID2E adapter](https://github.com/wguanicedew/AID2E-framework/blob/38da57eb
 disables measurement import by default. This option supports a single
 objective and requires a matching
 search space, objective name and direction. An investigator still needs
-to establish scientific compatibility.
+to [establish scientific compatibility](measurements.md#establishing-comparability)
+before importing a measured value.
 
 **Example of a change in bounds.** In a small local exercise of the
 selection algorithm, ten synthetic trials used integer-valued settings

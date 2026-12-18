@@ -21,7 +21,7 @@ Within that direction the model can devise and carry out tests that neither
 the original workflow nor the initial request specified.
 
 [AI-assisted Detector Design for the Electron-Ion Collider (AID2E)](https://aid2e.github.io/aid2e/)
-is the proposed first application. The collaboration has developed the
+is the proposed first adaptive application. The collaboration has developed the
 detector optimization framework, evaluators and distributed workflows
 needed for a direct test of this approach.
 
@@ -227,8 +227,8 @@ allow an investigator and model to use the same evidence to decide which
 scientific computation to undertake next.
 
 The Model Context Protocol (MCP) provides a way to expose scientific
-capabilities to a model working with a physicist in a command-line
-environment such as Claude Code or Codex CLI.
+capabilities to a model during [work with a physicist at the command
+line](analysis.md#collaboration-at-the-command-line).
 An interface organized around the investigator's questions would allow
 different combinations of tools as the investigation develops.
 
@@ -265,6 +265,11 @@ a way to select promising configurations from previous runs. The
 provides the evidence needed to decide whether a previous result applies
 to the present question. Together they allow a physicist or a model to
 recover the reasoning behind a calculation as well as its outcome.
+
+The [measurement history](measurements.md#validation-and-evolution) can
+itself initiate an adaptive investigation. An unexpected drift may suggest
+several explanations. The physicist and model can choose a small controlled
+rerun, inspect the outcome and decide whether further computing is justified.
 
 For PanDA, the longer-term opportunity is to support an investigation
 whose distributed workload emerges as the scientific problem is explored.

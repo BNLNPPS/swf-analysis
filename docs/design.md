@@ -8,8 +8,9 @@ use a study and how to conduct the investigation.
 The [ePIC analysis service](https://epic-wfms-docs.readthedocs.io/en/latest/analysis/)
 already provides access to production data and monitoring of analysis tasks.
 This document describes the proposed architecture for swf-analysis.
-The [implementation plan](implementation.md) covers delivery and verification.
-The [preservation design](preservation.md) describes independent copies.
+The [analysis interface](analysis.md) describes use from an existing
+framework or a small external application. The [implementation plan](implementation.md)
+covers delivery and verification.
 
 ## Two uses of the same computing services
 
@@ -39,6 +40,8 @@ coordination on the service hosts.
 
 | Component | Responsibility |
 | --- | --- |
+| User application | Scientific programs, measurement definitions and the choice of workflow tools |
+| Snakemake with the PanDA executor | Dependencies among rules and submission of distributed work for Snakemake applications |
 | swf-analysis | Processing descriptions, workflow integration, study representation and preservation tools |
 | swf-monitor | Analysis pages, programmatic interfaces and persistent records in the existing Django application |
 | Analysis operations agent (AOPS) | Assemble workflows, initiate authorized operations and follow their progress across interruptions |
@@ -70,8 +73,11 @@ execution in [slides 6–10 of their PanDA and iDDS presentation](https://indico
 
 ### Collaboration and execution
 
-The diagram shows the proposed interaction during a model-assisted
-study. A physicist can use the analysis tools directly at any stage.
+The diagram shows the proposed interaction during a model-assisted study.
+The physicist can use the analysis tools directly, work with a model in
+[command-line dialogue](analysis.md#collaboration-at-the-command-line)
+or delegate a calculation. The degree of delegation can change during a
+study. Scientific programs perform the measurements in each case.
 
 ```mermaid
 flowchart TB
@@ -104,6 +110,23 @@ A stable study URL allows a colleague to join the work, download a specific
 revision or start a separate study from it. A derived study records its
 source and revision. A [warm start](warm-starts.md) can use selected
 evaluations from several studies without copying the studies themselves.
+
+### Continuing an investigation
+
+A colleague or a new model session should be able to propose and perform
+the next useful calculation. Record the scientific question, open
+alternatives, available procedures and the conditions under which a result
+would change the decision. For a discriminating test, save the expectation
+before the calculation and link it to the subsequent measurement. Retain
+negative results and the conditions under which they were obtained.
+
+When work is delegated, make the allowed changes, protected inputs,
+resource limits, stopping conditions and questions reserved to the
+physicist explicit. The services can check permissions, account for
+outstanding work and enforce configured limits. An unresolved scientific
+choice may suspend one line of work while independent calculations proceed.
+Copying a study transfers its scientific content. The recipient authorizes
+new execution under their own identity.
 
 ### Following the evidence in both directions
 
@@ -167,7 +190,8 @@ studies/drich-alignment/
 
 - The README explains the question, how to exercise the analysis and what
   remains uncertain.
-- The manifest identifies the study, contributors and source revisions.
+- The manifest gives the study a stable unique identifier and identifies
+  its revision, contributors and sources.
   It locates the run records and artifacts by relative path and permits
   additional workflow-specific fields.
 - Run records identify the code, configuration, software environment,
@@ -175,6 +199,13 @@ studies/drich-alignment/
   run relates each point to its evaluations, uncertainties and objectives.
   The [reuse record](warm-starts.md#the-transfer-record) describes any
   contribution from previous work.
+- Include the executable entry point, a reference calculation, the
+  [measurement definitions](measurements.md#scientific-identity) and the
+  state needed to resume the investigation. Reference the same definitions
+  from the results and comparisons that use them.
 - Include small files, plots and the text of relevant versioned artifacts.
   For external data retain identifiers, file lists, checksums, retrieval
   instructions and known retention limits.
+
+The [preservation design](preservation.md) covers independent copies of
+this record and the checks on what can be recovered from them.

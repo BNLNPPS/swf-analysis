@@ -4,8 +4,15 @@ swf-analysis is the analysis component under development for
 [epicprod](https://epic-devcloud.org/prod/analysis/), the production and
 monitoring service of the [ePIC experiment](https://www.epic-eic.org/).
 The immediate goal is to let a physicist select data, run an analysis on
-PanDA and use the results. A physicist can also collect related work in a
-study that colleagues can inspect, extend and reproduce.
+PanDA and use the results. Existing analysis frameworks can use these
+services while retaining their own software and organization. A physicist
+can also collect related work in a study that colleagues can inspect,
+extend and reproduce.
+
+The planned [miniana sandbox](docs/analysis.md#miniana) will exercise
+the services from a separate user repository, alongside independently
+developed ePIC benchmarks. Both provide a way to test standard Snakemake
+workflows with Dmitry Kalinkin's [PanDA executor](https://github.com/eic/snakemake-executor-plugin-panda).
 
 In an adaptive workflow, the results determine what to compute next.
 Detector design provides a concrete example. Given two designs with
@@ -18,8 +25,10 @@ model pursue such questions together.
 
 | Question | Document |
 | --- | --- |
+| How would an analysis use the services? | [Using epicprod from an analysis](docs/analysis.md) covers data access, Snakemake, miniana and collaboration at the command line. |
+| How does a study fit into epicprod? | [Analysis and study design](docs/design.md) describes service responsibilities and what makes scientific work transferable. |
+| Can results be combined or compared? | [Measurements](docs/measurements.md) covers scientific definitions, aggregation, validation and histories across batch and streaming work. |
 | What scientific investigations would this enable? | [Adaptive workflows](docs/adaptive-workflows.md) develops the case through two detector studies and describes how to assess the model's contribution. |
-| How does analysis fit into epicprod? | [Analysis and study design](docs/design.md) describes the services, the division of responsibilities and the information that makes a study transferable. |
 | How can previous computations inform a new search? | [Warm starts and knowledge reuse](docs/warm-starts.md) examines AgenticWF and AID2E, including when earlier measurements can be used again. |
 | How can a physicist retain an independent copy? | [Study preservation](docs/preservation.md) describes the proposed Git service, downloads and optional GitHub synchronization. |
 | What is being built and how will it be demonstrated? | [Implementation plan](docs/implementation.md) tracks the work, dependencies and acceptance tests. |
