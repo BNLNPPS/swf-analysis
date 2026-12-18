@@ -10,6 +10,10 @@ tasks. The first development priority is to make it easy to submit and manage
 a physicist's own processing and data through epicprod. A study is optional.
 The physicist decides how to conduct the investigation.
 
+The companion [adaptive workflows plan](adaptive-workflows.md) describes
+the scientific motivation, detector studies and proposed collaboration
+between a physicist and a frontier model.
+
 ## Two uses of the same computing services
 
 **Conventional analysis.** A physicist finds a dataset from a simulation
@@ -66,9 +70,10 @@ lost response cannot result in a second submission.
 
 ## Sharing a study
 
-The initiator is the lead collaborator and owns the repository containing
-the study. Studies are open for reading under the usual epicprod access
-rules. Editing a study and authorizing computation are separate actions.
+The initiator is the lead collaborator. The study resides in that
+collaborator's repository. Studies are open for reading under the usual
+epicprod access rules. Editing a study and authorizing computation are
+separate actions.
 A collaborator can contribute to one study without acquiring write access
 to the owner's other studies.
 
@@ -150,7 +155,7 @@ implementation on epic-devcloud has three requirements.
 
 - A worker on epic-devcloud retrieves pending revisions over the existing
   connection to the monitor and commits them locally. This keeps write
-  access to the bare repositories on the host that owns them.
+  access to the bare repositories local to epic-devcloud.
 - Keep repositories outside the web deployment tree. Existing backups
   do not cover this new state. Before relying on it, arrange a dedicated
   backup and verify restoration of the original commit history.
@@ -161,9 +166,9 @@ implementation on epic-devcloud has three requirements.
 
 ### An independent copy on GitHub
 
-The user can keep a copy that remains useful if epicprod disappears. We
-supply a short, inspectable GitHub Actions workflow for a repository the
-user controls. The user chooses the destination and its visibility. Make
+The user can keep a copy that remains useful if epicprod becomes unavailable.
+The proposed GitHub Actions workflow runs in a repository the user controls.
+The user chooses the destination and its visibility. Make
 clear at setup that a repository copy includes **all studies led by that
 user and their exported history**. Use a study download for a single study.
 
