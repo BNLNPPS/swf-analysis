@@ -28,7 +28,7 @@ model pursue such questions together.
 | How would an analysis use the services? | [Using epicprod from an analysis](docs/analysis.md) covers data access, Snakemake, miniana and collaboration at the command line. |
 | How does a study fit into epicprod? | [Analysis and study design](docs/design.md) describes service responsibilities and what makes scientific work transferable. |
 | Can results be combined or compared? | [Measurements](docs/measurements.md) covers scientific definitions, aggregation, validation and histories across batch and streaming work. |
-| What scientific investigations would this enable? | [Adaptive workflows](docs/adaptive-workflows.md) develops the case through two detector studies and describes how to assess the model's contribution. |
+| How can results guide what to compute next? | [Adaptive workflows](docs/adaptive-workflows.md) illustrates this process through two detector studies and describes how to assess the model's contribution. |
 | How can previous computations inform a new search? | [Warm starts and knowledge reuse](docs/warm-starts.md) examines AgenticWF and AID2E, including when earlier measurements can be used again. |
 | How can a physicist retain an independent copy? | [Study preservation](docs/preservation.md) describes the proposed Git service, downloads and optional GitHub synchronization. |
 | What is being built and how will it be demonstrated? | [Implementation plan](docs/implementation.md) tracks the work, dependencies and acceptance tests. |

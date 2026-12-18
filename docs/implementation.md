@@ -1,9 +1,10 @@
 # Implementation plan for swf-analysis
 
 This is a proposed work plan. The [design](design.md) defines the
-responsibilities of the services. The [scientific case](adaptive-workflows.md)
-sets out the questions to be tested. Completion of each part of the plan
-requires a demonstration using the corresponding services.
+responsibilities of the services. The plan covers [distributed analysis](analysis.md),
+[measurements and validation](measurements.md) and [adaptive workflows](adaptive-workflows.md).
+Completion of each part requires a demonstration using the corresponding
+services.
 
 Establish the development instance first. The highest functional priority
 is usable distributed analysis for ePIC physicists. Release stable

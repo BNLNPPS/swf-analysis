@@ -11,7 +11,7 @@ guide the choice of what to compute next, how much computing to devote to it
 and when to stop. In this example the next use of the available computing
 might be to simulate calibration data for two designs already studied.
 
-The aim of swf-analysis is to make such investigations practical at the scale
+One aim of swf-analysis is to make such investigations practical at the scale
 of distributed computing in the [ePIC experiment](https://www.epic-eic.org/).
 The proposed extension to epicprod, the ePIC production and monitoring
 service, would let a physicist specify a scientific problem and work with
